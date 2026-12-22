@@ -157,7 +157,10 @@ $('close').onclick = () => $('sheet').classList.remove('open');
 
 // Backup: localStorage can be cleared, so let the user keep a copy.
 $('export').onclick = async () => {
-  const file = new File([JSON.stringify(places, null, 2)], `pinfold-${new Date().toISOString().slice(0,10)}.json`, { type:'application/json' });
+  const name = `pinfold-${new Date().toISOString().slice(0,10)}.json`, text = JSON.stringify(places, null, 2);
+  const native = window.webkit?.messageHandlers?.share; // inside the Pinfold iOS app
+  if (native) return native.postMessage({ name, text });
+  const file = new File([text], name, { type:'application/json' });
   if (navigator.canShare?.({ files:[file] })) return navigator.share({ files:[file] }).catch(() => {});
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(file), download: file.name }); a.click();
 };
