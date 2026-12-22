@@ -125,14 +125,27 @@ window.go = id => {
 
 // Follow the user's location continuously.
 let firstFix = true;
-navigator.geolocation?.watchPosition(pos => {
-  me = [pos.coords.latitude, pos.coords.longitude];
-  meMarker.setLatLng(me).addTo(map);
-  if (firstFix) { firstFix = false; map.setView(me, 15); }
-}, err => { if (err.code === 1) alert('Location is off. Allow it in Settings → Privacy → Location Services → Safari Websites.'); },
-{ enableHighAccuracy: true, maximumAge: 10000 });
+const LOC_HELP = {
+  1: 'Location blocked. iPhone Settings → Privacy & Security → Location Services → Safari Websites → While Using the App (and Precise on). Then reopen Pinfold.',
+  2: 'iPhone could not get a location fix. Check Location Services is on.',
+  3: 'Location timed out. Tap ◎ Me to retry.'
+};
+let watchId = null;
+function startLocating() {
+  if (!navigator.geolocation) return alert('This browser has no location support.');
+  if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+  $('count').textContent = 'Finding you…';
+  watchId = navigator.geolocation.watchPosition(pos => {
+    me = [pos.coords.latitude, pos.coords.longitude];
+    meMarker.setLatLng(me).addTo(map);
+    if (firstFix) { firstFix = false; map.setView(me, 15); render(); }
+  }, err => { $('count').textContent = 'No location'; alert(LOC_HELP[err.code] || err.message); },
+  { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 });
+}
+startLocating();
 
-$('locate').onclick = () => me ? map.setView(me, 16) : alert('Still finding your location…');
+// A tap counts as a user gesture, which iOS sometimes needs before it shows the permission prompt.
+$('locate').onclick = () => me ? map.setView(me, 16) : startLocating();
 $('save').onclick = () => me ? add(...me) : alert('Still finding your location…');
 map.on('contextmenu', e => add(e.latlng.lat, e.latlng.lng)); // long-press on touch
 $('all').onclick = () => {
